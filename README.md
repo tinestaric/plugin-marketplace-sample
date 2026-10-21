@@ -15,8 +15,9 @@ plugins/hello-plugin/
   .claude-plugin/plugin.json        Claude plugin manifest
   skills/                           shared by both tools
     hello-skill/SKILL.md            flat: no category subfolders
-  agents-copilot/                   Copilot agent definitions (*.agent.md)
-  agents/                           Claude Code agent definitions (*.md)
+  agents/                           Copilot agent definitions (*.agent.md), picked up by convention
+  agents-claude/                    Claude Code agent definitions (*.agent.md), declared explicitly in .claude-plugin/plugin.json
+  .mcp.json                         MCP servers, shared by both tools
 examples/
   user-settings.claude.jsonc    goes in your Claude Code user settings (~/.claude/settings.json)
   user-settings.copilot.jsonc   goes in your VS Code user settings.json
@@ -34,24 +35,25 @@ in between.
 ## Shared vs duplicated
 
 - **Shared**: `skills/`. Both tools read these files unchanged.
-- **Duplicated**: agents. Copilot (`agents-copilot/*.agent.md`) and Claude Code
-  (`agents/*.md`) use different frontmatter and tool-naming schemes (e.g. Copilot's
-  `edit` = Claude's `Edit` + `Write`; Copilot's `search` = Claude's `Grep` + `Glob`), so
+- **Duplicated**: agents. Copilot (`agents/*.agent.md`) and Claude Code
+  (`agents-claude/*.agent.md`) use different frontmatter and tool-naming schemes (e.g.
+  Copilot's `read` = Claude's `Read`; Copilot's `search` = Claude's `Grep` + `Glob`), so
   each agent exists as two files with the same body but different frontmatter.
 - If your plugin needs MCP servers, add a `.mcp.json` (top-level key `mcpServers`)
   at the plugin root — both tools read it unchanged, same as `skills/`.
 
 ## How each tool loads the plugin
 
-- **Copilot** reads `plugins/hello-plugin/plugin.json`, which points `skills` at
-  `skills/` and `agents` at `agents-copilot/`. Marketplace manifest:
-  `.github/plugin/marketplace.json`.
-- **Claude Code** reads `plugins/hello-plugin/.claude-plugin/plugin.json`. Skills and
-  agents are picked up by folder convention, not declared by path in the manifest:
-  skills from `skills/`, agents from a folder literally named `agents/` at the plugin
-  root. Marketplace manifest: `.claude-plugin/marketplace.json`.
+- **Copilot** reads `plugins/hello-plugin/plugin.json`. Skills and agents are picked
+  up by folder convention, not declared by path in the manifest: skills from
+  `skills/`, agents from a folder literally named `agents/` at the plugin root.
+  Marketplace manifest: `.github/plugin/marketplace.json`.
+- **Claude Code** reads `plugins/hello-plugin/.claude-plugin/plugin.json`. Skills are
+  picked up by convention from `skills/`, but agents are declared explicitly via an
+  `agents` array of paths (e.g. `["./agents-claude/hello-agent.agent.md"]`).
+  Marketplace manifest: `.claude-plugin/marketplace.json`.
 - Only `plugin.json` files live inside a `.claude-plugin/` folder; `skills/`,
-  `agents-copilot/`, and `agents/` all sit at the plugin root.
+  `agents/`, `agents-claude/`, and `.mcp.json` all sit at the plugin root.
 
 ## Install
 
@@ -95,7 +97,8 @@ Registering the marketplace does not install the plugin by itself; it only makes
    `plugins[].name`/`source` to match.
 2. Replace `skills/hello-skill/` with your real skills (one `SKILL.md` per folder,
    flat under `skills/`).
-3. Replace `agents/hello-agent.md` and `agents-copilot/hello-agent.agent.md` with
-   your real agents — keep the body identical between the two, only the frontmatter
-   differs per tool.
+3. Replace `agents/hello-agent.agent.md` (Copilot) and
+   `agents-claude/hello-agent.agent.md` (Claude Code, referenced by path in
+   `.claude-plugin/plugin.json`) with your real agents — keep the body identical
+   between the two, only the frontmatter differs per tool.
 4. Update `examples/user-settings.*.jsonc` with your repo's path and plugin name.
